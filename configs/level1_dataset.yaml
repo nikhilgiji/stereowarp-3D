@@ -1,0 +1,31 @@
+dataset:
+
+  num_sequences: 50
+  frames_per_sequence: 80
+
+bed:
+
+  size_mm: [200,200]
+
+heightmap:
+
+  resolution: [256,256]
+
+printing:
+
+  delta_h_mm: 0.4
+
+warp:
+
+  sigma_range: [5,15]
+  alpha_max_range: [0.5,2.0]
+  warp_start_range: [20,60]
+
+shapes:
+
+  types: ["rectangle","circle"]
+
+output:
+
+  intermediate_dir: "intermediate_data/level1"
+  dataset_dir: "datasets/dataset_level1"

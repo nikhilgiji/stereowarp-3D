@@ -1,0 +1,116 @@
+############################
+# OS
+############################
+
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+############################
+# Python
+############################
+
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+*.egg-info/
+dist/
+build/
+
+.env
+.venv
+venv/
+
+############################
+# Jupyter
+############################
+
+.ipynb_checkpoints
+
+############################
+# Logs
+############################
+
+logs/*
+!logs/.gitkeep
+
+############################
+# Generated datasets
+############################
+
+datasets/dataset_level1/*
+datasets/dataset_level2/*
+datasets/dataset_level3/*
+
+!datasets/.gitkeep
+
+############################
+# Intermediate synthetic data
+############################
+
+intermediate_data/*
+!intermediate_data/.gitkeep
+
+############################
+# Model checkpoints
+############################
+
+models/checkpoints/*
+!models/checkpoints/.gitkeep
+
+############################
+# Unity
+############################
+
+# Unity cache
+[Ll]ibrary/
+[Tt]emp/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+MemoryCaptures/
+
+# Unity generated
+unity_project/Library/
+unity_project/Temp/
+unity_project/Obj/
+unity_project/Build/
+unity_project/Builds/
+unity_project/Logs/
+
+# Visual Studio
+*.csproj
+*.unityproj
+*.sln
+*.user
+*.userprefs
+*.pidb
+*.booproj
+
+############################
+# StreamingAssets generated
+############################
+
+unity_project/Assets/StreamingAssets/intermediate_data/*
+
+############################
+# Mac + VSCode
+############################
+
+.vscode/
+.idea/
+
+############################
+# Large renders
+############################
+
+*.exr
+*.hdr
+*.raw
+*.npy
+*.npz
+*.tiff
+*.tif

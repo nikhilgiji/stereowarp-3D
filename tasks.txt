@@ -1,0 +1,1273 @@
+SWD-3D: Stereo Warping Detection Synthetic Dataset
+
+
+
+Your idea of progressive dataset levels (L1 → L2 → L3) is exactly how many modern research datasets are designed. It lets you:
+	•	publish usable early benchmarks
+	•	progressively add realism
+	•	keep experiments reproducible
+
+For a stereo + geometry + warping dataset, I would structure it like this.
+
+⸻
+
+Dataset Design: Progressive Benchmark
+
+Let’s call the dataset something like:
+
+SWD-3D: Stereo Warping Detection Dataset for Additive Manufacturing
+
+or
+
+WarpPrint3D Benchmark
+
+You will release three dataset tiers:
+
+Level	Purpose	Complexity	Use Case
+L1 – Geometry Benchmark	clean stereo + perfect GT	low	stereo algorithms
+L2 – Vision Benchmark	realistic rendering + noise	medium	ML training
+L3 – Failure Benchmark	full printing simulation	high	warping detection research
+
+This mirrors datasets like KITTI → KITTI-RAW → KITTI-360.
+
+⸻
+
+Level 1 — Basic Geometry Dataset
+
+Goal: clean stereo geometry + warping ground truth
+
+This is the easiest to build and already publishable.
+
+Scene
+
+Minimal setup.
+	•	flat printer bed
+	•	simple printed objects
+	•	no printer body yet
+	•	no toolhead
+	•	static cameras
+
+Just focus on geometry and warping.
+
+⸻
+
+Objects
+
+Procedurally generate simple shapes:
+	•	square plate
+	•	rectangle
+	•	circle
+	•	L-shape
+	•	multi-corner plate
+
+Parameterize:
+
+width
+length
+corner radius
+height
+layer count
+
+Footprint:
+
+\Omega \subset \mathbb{R}^2
+
+⸻
+
+Height Model
+
+Nominal height:
+
+H^{nom}_t(x,y) = l_t \cdot \mathbf{1}[(x,y) \in \Omega]
+
+where
+
+l_t = t \cdot \Delta h
+
+Warping:
+
+\Delta H^{warp}_t(x,y) =
+\alpha(t)\sum_i \exp
+\left(
+-\frac{||(x,y)-c_i||^2}{2\sigma^2}
+\right)
+
+Total height:
+
+H^{gt}_t = H^{nom}_t + \Delta H^{warp}_t
+
+⸻
+
+Cameras
+
+Stereo rig.
+
+Two pinhole cameras.
+
+Intrinsics
+
+K =
+\begin{bmatrix}
+f_x & 0 & c_x \\
+0 & f_y & c_y \\
+0 & 0 & 1
+\end{bmatrix}
+
+Baseline:
+
+B = ||t||
+
+Use something realistic:
+
+baseline = 80 mm
+focal = 700 px
+resolution = 640x480
+
+
+⸻
+
+Output per frame
+
+Inputs
+
+rgb_left.png
+rgb_right.png
+
+Supervision
+
+depth_left.exr
+depth_right.exr
+height_gt.exr
+warp_mask.png
+bed_mask.png
+part_mask.png
+
+Metadata
+
+calibration.json
+warp_parameters.json
+
+
+⸻
+
+Dataset Size
+
+Start small.
+
+50 sequences
+100 frames each
+= 5000 stereo pairs
+
+Enough for initial training.
+
+⸻
+
+Level 1 Randomization
+
+Minimal.
+
+Only:
+	•	object shape
+	•	warp location
+	•	warp magnitude
+
+No lighting randomness yet.
+
+⸻
+
+Level 2 — Vision Dataset (Realistic)
+
+Now introduce appearance realism.
+
+This dataset trains real ML models.
+
+⸻
+
+Add Printer Geometry
+
+Import your FBX printer into Unity.
+
+Add:
+	•	bed
+	•	frame
+	•	gantry
+	•	nozzle assembly
+
+But still keep toolhead static.
+
+⸻
+
+Materials
+
+Randomize:
+
+Bed:
+	•	glass
+	•	PEI
+	•	textured plate
+	•	scratched surface
+
+Filament:
+	•	matte PLA
+	•	glossy PETG
+	•	semi-transparent
+
+Use PBR materials.
+
+⸻
+
+Lighting Randomization
+
+For each sequence:
+
+Randomize
+
+HDRI environment
+directional light
+intensity
+color temperature
+
+Example
+
+3000K warm light
+6500K white
+blue industrial light
+
+
+⸻
+
+Camera Effects
+
+Add sensor realism.
+
+Noise
+
+I' = I + \epsilon
+
+where
+
+\epsilon \sim N(0,\sigma^2)
+
+Also simulate
+	•	motion blur
+	•	lens blur
+	•	rolling shutter
+	•	vignette
+
+Optional distortion:
+
+Brown–Conrady model.
+
+⸻
+
+Toolhead Occlusion
+
+Add moving occluder.
+
+Simplified:
+
+toolhead mesh moving across bed
+
+Random intervals.
+
+This teaches model to ignore occlusions.
+
+⸻
+
+Dataset Size
+
+200 sequences
+200 frames each
+≈ 40k stereo pairs
+
+Still manageable on M3 Pro.
+
+⸻
+
+Level 3 — Advanced Dataset (Full Failure Simulation)
+
+This becomes a research benchmark.
+
+Now simulate printing process dynamics.
+
+⸻
+
+Dynamic Printing
+
+Instead of static objects, simulate layer growth.
+
+At each timestep:
+
+layer_t = previous_layer + extrusion
+
+Use:
+
+H_t(x,y) = H_{t-1}(x,y) + \Delta h
+
+within footprint.
+
+⸻
+
+Warping Evolution
+
+Warp appears gradually.
+
+Sigmoid onset:
+
+\alpha(t) =
+\alpha_{max} \cdot
+\frac{1}{1 + e^{-\beta(t-t_0)}}
+
+This mimics real prints where:
+
+warp starts slowly
+then grows quickly
+
+
+⸻
+
+Additional Failure Modes
+
+Even if thesis focuses on warping, dataset can include:
+
+Future labels:
+
+stringing
+spaghetti
+layer shift
+detachment
+
+But keep warping primary.
+
+⸻
+
+Temporal Information
+
+Now sequences matter.
+
+Models can learn temporal detection.
+
+Example label:
+
+warp_severity_t = max(H_gt - H_nom)
+
+Units:
+
+millimeters
+
+
+⸻
+
+Extra Ground Truth
+
+Add:
+
+disparity map
+surface normals
+3D mesh
+point cloud
+
+Useful for stereo papers.
+
+⸻
+
+Dataset Folder Structure
+
+Example:
+
+SWD3D/
+
+level1/
+
+    seq_000/
+        rgb_left/
+        rgb_right/
+        depth_left/
+        depth_right/
+        height_gt/
+        masks/
+
+level2/
+
+level3/
+
+calibration/
+
+splits/
+    train.txt
+    val.txt
+    test.txt
+
+
+⸻
+
+Dataset Benchmark Tasks
+
+You should define benchmark tasks.
+
+⸻
+
+Task 1 — Stereo Depth
+
+Input
+
+IL, IR
+
+Predict
+
+depth
+
+Metrics
+
+RMSE
+AbsRel
+δ < 1.25
+
+
+⸻
+
+Task 2 — Height Reconstruction
+
+Predict:
+
+\hat{H}(x,y)
+
+Metrics
+
+MAE (mm)
+RMSE (mm)
+
+
+⸻
+
+Task 3 — Warping Detection
+
+Predict
+
+warp mask
+
+Metrics
+
+IoU
+F1
+Precision
+Recall
+
+
+⸻
+
+Task 4 — Warping Severity
+
+Predict scalar
+
+\hat{w}_t
+
+Metric
+
+MAE (mm)
+
+
+⸻
+
+Dataset Paper Contribution
+
+Your dataset paper contribution becomes:
+
+1️⃣ first stereo dataset for additive manufacturing failure detection
+
+2️⃣ multi-level synthetic benchmark
+
+3️⃣ full geometric ground truth
+
+4️⃣ temporal failure evolution
+
+5️⃣ synthetic → real transfer evaluation
+
+⸻
+
+Implementation Pipeline (Unity)
+
+Recommended pipeline.
+
+FBX printer
+      ↓
+procedural part generator
+      ↓
+warp deformation
+      ↓
+stereo cameras
+      ↓
+render RGB
+      ↓
+export depth
+      ↓
+export masks
+      ↓
+export height GT
+      ↓
+metadata JSON
+
+
+⸻
+
+Tools
+
+Unity packages:
+
+URP or HDRP
+Cinemachine
+Perception package (for labels)
+
+Python side:
+
+OpenCV
+PyTorch
+Open3D
+
+
+⸻
+
+What Makes This “SOTA”
+
+The key idea:
+
+Most printing datasets are
+
+single RGB camera
+manual labels
+tiny dataset
+
+You provide:
+
+stereo
+3D ground truth
+temporal data
+controlled failures
+
+That is publishable quality.
+
+⸻
+
+Critical Tip
+
+Do NOT build Level 3 first.
+
+Correct order:
+
+Week 1–2  → Level 1
+Week 3–5  → Level 2
+Week 6–8  → Level 3
+
+
+⸻
+
+If you want, I can also show you the exact Unity architecture for the dataset generator, including:
+	•	procedural object generator
+	•	warp deformation shader
+	•	automatic stereo rendering pipeline
+	•	dataset exporter script
+
+This will save you weeks of trial and error.
+
+Level 1  Basic Geometry Dataset
+
+Goal of Level-1:
+	•	deterministic geometry
+	•	controlled warping
+	•	perfect ground truth
+	•	simple rendering
+	•	stereo calibration known exactly
+
+Everything complicated (lighting realism, printer frame, toolhead etc.) comes later in L2/L3.
+
+⸻
+
+0. Final Architecture Overview
+
+The pipeline will look like this:
+
+Python (dataset logic)
+        │
+        │ generate footprint + height fields
+        │
+        ▼
+heightmap + metadata (.npz / .json)
+        │
+        │
+Unity (geometry + rendering)
+        │
+        │ build mesh from heightmap
+        │ place stereo cameras
+        │ render
+        ▼
+RGB / Depth / Masks
+        │
+        ▼
+Dataset folder
+
+Python = physics + geometry + ground truth
+
+Unity = rendering
+
+This separation is extremely clean for research.
+
+⸻
+
+1. Folder Architecture
+
+Create a project folder.
+
+warp_dataset/
+
+    python_generator/
+        generate_sequences.py
+        heightfield.py
+        footprints.py
+        warp_model.py
+        config.py
+
+    unity_project/
+
+    intermediate_data/
+        seq_000/
+            heightmaps/
+            meta.json
+
+    dataset_level1/
+        seq_000/
+            frame_000/
+            frame_001/
+
+Two major stages:
+
+Stage 1
+
+Python generates
+
+heightmaps
+warp masks
+metadata
+
+Stage 2
+
+Unity loads them and renders
+
+rgb
+depth
+segmentation masks
+
+
+⸻
+
+2. Define Global Dataset Configuration
+
+Create a single configuration file in Python.
+
+Example:
+
+DATASET_CONFIG = {
+
+"bed_size_mm": [200,200],
+
+"heightmap_resolution":[256,256],
+
+"num_sequences":200,
+
+"frames_per_sequence":100,
+
+"delta_h_mm":0.4,
+
+"warp_sigma_range":[5,20],
+
+"warp_alpha_range":[0.5,3.0],
+
+"warp_start_range":[20,80],
+
+"shape_types":[
+    "rectangle",
+    "circle"
+]
+}
+
+Why?
+
+Because every sequence must be reproducible.
+
+⸻
+
+3. Generate Object Footprints (Python)
+
+Every print begins with a 2D footprint.
+
+Mathematically:
+
+\Omega \subset \mathbb{R}^2
+
+It defines the region where material exists.
+
+⸻
+
+3.1 Define bed grid
+
+Define the canonical height field grid.
+
+Example:
+
+bed size = 200mm x 200mm
+resolution = 256 x 256
+
+Each pixel =
+
+200 / 256 ≈ 0.78 mm
+
+Generate coordinates:
+
+x = np.linspace(-100,100,256)
+y = np.linspace(-100,100,256)
+
+X,Y = np.meshgrid(x,y)
+
+
+⸻
+
+3.2 Rectangle Footprint
+
+Sample random rectangle:
+
+width = random(20,80) mm
+length = random(20,80) mm
+center = random location
+
+Rectangle condition:
+
+|x-x_c| < \frac{w}{2}, \quad |y-y_c| < \frac{l}{2}
+
+Binary mask:
+
+F = ((abs(X-xc)<w/2) & (abs(Y-yc)<l/2))
+
+
+⸻
+
+3.3 Circle Footprint
+
+Sample:
+
+radius = random(10,40)
+center = random
+
+Condition:
+
+(x-x_c)^2 + (y-y_c)^2 < r^2
+
+⸻
+
+3.4 Store footprint mask
+
+footprint_mask = F.astype(float)
+
+This mask defines the nominal support of the object.
+
+⸻
+
+4. Height Field Generation
+
+Now simulate the printing process.
+
+Each frame corresponds to time t.
+
+⸻
+
+4.1 Nominal height
+
+Define layer growth.
+
+H^{nom}_t(x,y) = h_t \cdot F(x,y)
+
+where
+
+h_t = t \cdot \Delta h
+
+Example:
+
+delta_h = 0.4 mm
+t = 50
+height = 20mm
+
+
+⸻
+
+4.2 Choose warp corner
+
+Corners of rectangle are easy.
+
+Example:
+
+top-right
+top-left
+bottom-right
+bottom-left
+
+Select randomly.
+
+Corner coordinate:
+
+cx = corner_x
+cy = corner_y
+
+
+⸻
+
+4.3 Warp deformation
+
+Warp modeled as Gaussian uplift.
+
+\Delta H^{warp}(x,y) =
+\alpha(t) \exp
+\left(
+-\frac{(x-x_c)^2+(y-y_c)^2}{2\sigma^2}
+\right)
+
+Multiply by footprint mask.
+
+⸻
+
+4.4 Warp growth over time
+
+Warp begins at frame t_0.
+
+Example linear growth:
+
+if t < t0:
+    alpha = 0
+else:
+    alpha = alpha_max*(t-t0)/(T-t0)
+
+
+⸻
+
+4.5 Final height
+
+H_t^{gt} = H_t^{nom} + \Delta H^{warp}
+
+This is your ground truth surface.
+
+⸻
+
+5. Warp Mask and Severity
+
+Warp mask:
+
+W_t(x,y)=
+1 \quad \text{if} \quad
+H_t^{gt}-H_t^{nom} > 0.05
+
+Python:
+
+warp_mask = (height_gt - height_nom) > 0.05
+
+
+⸻
+
+Severity scalar:
+
+w_t = \max(H_t^{gt} - H_t^{nom})
+
+⸻
+
+6. Save Height Fields
+
+Save everything for Unity.
+
+Each frame should store:
+
+height_gt.npy
+height_nom.npy
+warp_mask.npy
+
+or compressed:
+
+frame_000.npz
+
+Example content:
+
+{
+height_gt
+height_nom
+warp_mask
+severity
+}
+
+Also store sequence metadata:
+
+seq_meta.json
+
+
+⸻
+
+7. Python Output Example
+
+Intermediate dataset:
+
+intermediate_data/
+
+seq_000/
+
+    heightmaps/
+
+        frame_000.npz
+        frame_001.npz
+        frame_002.npz
+
+    seq_meta.json
+
+Unity will read this directory.
+
+⸻
+
+8. Unity Part: Height Field → Mesh
+
+Unity now converts height maps to meshes.
+
+⸻
+
+8.1 Load height map
+
+Load .npy or .npz.
+
+Convert into a 2D float array.
+
+Example size:
+
+256 x 256
+
+
+⸻
+
+8.2 Create mesh grid
+
+Each height pixel becomes a vertex.
+
+Vertex:
+
+(x_i, y_j, height_gt[i,j])
+
+Where
+
+x_i = bed coordinate
+y_j = bed coordinate
+z = height
+
+
+⸻
+
+8.3 Create triangles
+
+Grid triangles:
+
+v00 ---- v01
+ |    /   |
+ |   /    |
+v10 ---- v11
+
+Two triangles per cell.
+
+Total triangles:
+
+(256-1)*(256-1)*2
+
+
+⸻
+
+8.4 Generate side walls
+
+Without side walls, mesh looks like floating sheet.
+
+For each boundary pixel:
+
+Create vertical quad:
+
+top vertex
+down to z=0
+
+
+⸻
+
+8.5 Assign mesh to object
+
+Create GameObject:
+
+PrintedObject
+
+Attach mesh.
+
+Material:
+
+simple matte gray
+
+Lighting irrelevant in L1.
+
+⸻
+
+9. Add Bed Plane
+
+Create plane mesh:
+
+size = 200mm x 200mm
+z=0
+
+Material:
+
+uniform color
+
+
+⸻
+
+10. Stereo Camera Setup
+
+Create two cameras.
+
+⸻
+
+Left camera
+
+Position:
+
+(-40,-140,120) mm
+
+Look at:
+
+(0,0,20)
+
+
+⸻
+
+Right camera
+
+Position:
+
+(40,-140,120)
+
+Same look target.
+
+Baseline ≈ 80mm.
+
+⸻
+
+Camera intrinsics
+
+Resolution:
+
+640 x 480
+
+Field of view chosen to approximate:
+
+fx ≈ 700px
+
+Unity uses FOV instead of fx.
+
+⸻
+
+11. Rendering Outputs
+
+For each frame render:
+
+rgb_left.png
+rgb_right.png
+depth_left.exr
+depth_right.exr
+part_mask_left.png
+part_mask_right.png
+bed_mask_left.png
+bed_mask_right.png
+
+
+⸻
+
+12. Depth Export
+
+Unity stores depth in non-linear form.
+
+Convert to linear depth:
+
+Z = \frac{near \cdot far}{far - depth*(far-near)}
+
+Export as EXR float.
+
+⸻
+
+13. Segmentation Masks
+
+Simplest method:
+
+Use object layers.
+
+Layer 1 = bed
+Layer 2 = part
+
+Render segmentation pass.
+
+⸻
+
+14. Final Dataset Structure
+
+dataset_level1/
+
+seq_000/
+
+    frame_000/
+
+        rgb_left.png
+        rgb_right.png
+        depth_left.exr
+        depth_right.exr
+
+        bed_mask_left.png
+        bed_mask_right.png
+
+        part_mask_left.png
+        part_mask_right.png
+
+        height_gt.npy
+        warp_mask.npy
+
+        meta.json
+
+
+⸻
+
+15. Dataset Scale
+
+Recommended Level-1 dataset size:
+
+200 sequences
+100 frames each
+
+Total:
+
+20,000 stereo pairs
+
+Very manageable.
+
+⸻
+
+16. Validation Script
+
+After generation, Python should verify:
+
+depth consistency
+
+Check:
+
+depth > 0
+
+mask non-empty
+
+part_mask.sum() > 0
+
+warp severity correct
+
+severity == max(height_gt - height_nom)
+
+
+⸻
+
+17. What Level-1 Achieves
+
+With Level-1 you already have:
+
+✔ perfect stereo calibration
+✔ precise depth GT
+✔ canonical height GT
+✔ warp segmentation labels
+✔ temporal evolution
+
+This alone already supports research tasks.
+
+⸻
+
+18. Research Tasks Possible with Level-1
+
+Stereo depth estimation
+
+Input:
+
+I_L, I_R
+
+Predict:
+
+depth
+
+
+⸻
+
+Height field reconstruction
+
+Predict:
+
+H(x,y)
+
+⸻
+
+Warp detection
+
+Predict:
+
+warp_mask
+
+
+⸻
+
+Warp severity regression
+
+Predict:
+
+max lift (mm)
+
+
+⸻
+
+19. Development Timeline (Realistic)
+
+If you work consistently:
+
+Week 1
+Python generator
+
+Week 2
+Height field validation
+
+Week 3
+Unity mesh builder
+
+Week 4
+Stereo rendering
+
+Week 5
+Dataset export pipeline
+
+Level-1 done.
+
+⸻
+
+20. Why This Architecture is Very Good
+
+Because it separates responsibilities:
+
+Python
+
+physics
+geometry
+ground truth
+
+Unity
+
+visualization
+camera
+rendering
+
+That modularity is exactly what good datasets use.
+
+⸻
+
+If you’d like, I can also show you the exact Python code structure for the height-field generator (about ~150 lines) and the Unity C# mesh builder, which will make the first version working in a day or two instead of weeks.

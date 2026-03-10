@@ -1,0 +1,9 @@
+# Core (currently used in code)
+numpy
+PyYAML
+
+# Computer vision / ML stack (project-required)
+opencv-python
+torch
+torchvision
+open3d
